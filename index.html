@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Home - Clip Library</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="logo">ClipVault</div>
+    <div class="nav-links">
+      <a href="index.html" style="color: #fff;">Home</a>
+      <a href="profile.html">Profile</a>
+      <a href="users.html">Users</a>
+      <a href="settings.html">Settings</a>
+    </div>
+  </nav>
+
+  <div style="padding: 20px 30px;">
+    <input type="text" id="search" placeholder="Search clips..." oninput="fetchClips()" style="padding:10px; width:300px; background:#222; color:#fff; border:1px solid #444;">
+    <select id="sortBy" onchange="fetchClips()" style="padding:10px; background:#222; color:#fff; border:1px solid #444; margin-left:10px;">
+      <option value="new">New to Old</option>
+      <option value="old">Old to New</option>
+      <option value="views">Most Watched</option>
+    </select>
+  </div>
+
+  <div class="grid" id="clipsGrid"></div>
+
+  <script>
+    const supabase = supabase.createClient('YOUR_SUPABASE_URL', 'YOUR_SUPABASE_ANON_KEY');
+
+    async function fetchClips() {
+      const searchQuery = document.getElementById('search').value;
+      const sortBy = document.getElementById('sortBy').value;
+      
+      let query = supabase.from('clips').select('*, profiles(username)');
+
+      if (searchQuery) {
+        query = query.ilike('title', `%${searchQuery}%`);
+      }
+
+      if (sortBy === 'new') query = query.order('created_at', { ascending: false });
+      if (sortBy === 'old') query = query.order('created_at', { ascending: true });
+      if (sortBy === 'views') query = query.order('views_count', { ascending: false });
+
+      const { data: clips, error } = await query;
+      
+      const grid = document.getElementById('clipsGrid');
+      grid.innerHTML = '';
+      
+      clips.forEach(clip => {
+        grid.innerHTML += `
+          <div class="card">
+            <video src="${clip.video_url}" poster="${clip.thumbnail_url}" controls width="100%" onclick="incrementView('${clip.id}', ${clip.views_count})"></video>
+            <h3>${clip.title}</h3>
+            <p>Uploaded by: @${clip.profiles?.username || 'User'}</p>
+            <p>👁️ ${clip.views_count} views</p>
+          </div>
+        `;
+      });
+    }
+
+    async function incrementView(clipId, currentViews) {
+      await supabase.from('clips').update({ views_count: currentViews + 1 }).eq('id', clipId);
+    }
+
+    fetchClips();
+  </script>
+</body>
+</html>

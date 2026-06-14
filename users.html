@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Browse Users</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    /* Styling specifically for User Cards */
+    .user-card {
+      background: #1e1e1e;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      transition: transform 0.2s, border-color 0.2s;
+      cursor: pointer;
+    }
+    .user-card:hover {
+      transform: translateY(-5px);
+      border-color: #555;
+    }
+    .user-avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      object-fit: cover;
+      margin-bottom: 12px;
+      border: 2px solid #444;
+    }
+    .user-username { font-weight: bold; font-size: 1.1em; color: #fff; margin-bottom: 5px; }
+    .user-bio { color: #aaa; font-size: 0.9em; min-height: 40px; margin-bottom: 15px; }
+    .user-stats { display: flex; justify-content: space-around; font-size: 0.85em; color: #888; border-top: 1px solid #2d2d2d; padding-top: 10px; }
+    .stat-box span { display: block; color: #fff; font-weight: bold; font-size: 1.2em; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo">ClipVault</div>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="profile.html">Profile</a>
+      <a href="users.html" style="color: #fff;">Users</a>
+      <a href="settings.html">Settings</a>
+    </div>
+  </nav>
+
+  <div style="padding: 30px 30px 10px 30px;">
+    <h2 style="margin-bottom: 15px;">Discover Creators</h2>
+    <input type="text" id="userSearch" placeholder="Search friends by username..." oninput="fetchUsers()" style="padding:12px; width:100%; max-width:400px; background:#1e1e1e; color:#fff; border:1px solid #444; border-radius: 6px;">
+  </div>
+
+  <div class="grid" id="usersGrid">
+    </div>
+
+  <script>
+    // Configuration Setup - Replace with your actual dashboard credentials
+    const supabase = supabase.createClient('YOUR_SUPABASE_URL', 'YOUR_SUPABASE_ANON_KEY');
+
+    async function fetchUsers() {
+      const searchVal = document.getElementById('userSearch').value;
+      const grid = document.getElementById('usersGrid');
+      grid.innerHTML = ''; // Clear previous results
+
+      // Fetch profiles alongside a count of their uploaded clips
+      let query = supabase.from('profiles').select(`
+        id, 
+        username, 
+        bio, 
+        avatar_url,
+        clips (id)
+      `);
+
+      // Apply Filter if typing in searchbar
+      if (searchVal) {
+        query = query.ilike('username', `%${searchVal}%`);
+      }
+
+      const { data: profiles, error } = await query;
+
+      if (error) {
+        console.error("Error fetching profiles:", error);
+        return;
+      }
+
+      profiles.forEach(profile => {
+        const clipCount = profile.clips ? profile.clips.length : 0;
+        const avatarSrc = profile.avatar_url ? profile.avatar_url : 'https://placehold.co/150x150/222/fff?text=User';
+        const userBio = profile.bio ? profile.bio : 'No bio added yet.';
+
+        // Generate the responsive UI Card component
+        grid.innerHTML += `
+          <div class="user-card" onclick="viewUserProfile('${profile.id}')">
+            <img class="user-avatar" src="${avatarSrc}" alt="${profile.username}">
+            <div class="user-username">@${profile.username || 'anonymous'}</div>
+            <div class="user-bio">${userBio}</div>
+            <div class="user-stats">
+              <div class="stat-box"><span>${clipCount}</span>Clips</div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    // Redirect to a specialized viewing route or handle viewing profile
+    function viewUserProfile(profileId) {
+      // Sends the user ID inside the URL parameters so profile.html knows who to render
+      window.location.href = `profile.html?id=${profileId}`;
+    }
+
+    // Call fetch on initial load
+    fetchUsers();
+  </script>
+</body>
+</html>
